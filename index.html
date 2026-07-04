@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>Catch the Coins</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@600;700;800&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --sky-top: #7FD1FF;
+            --sky-bottom: #BFEBFF;
+            --ink: #2B2140;
+            --gold: #FFD54A;
+            --gold-dark: #F5A300;
+            --coral: #FF6F59;
+            --coral-dark: #E14B36;
+            --pink: #FF4F81;
+            --pink-dark: #D42F63;
+            --green: #3FD97B;
+            --panel: #FFFDF7;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+            background: linear-gradient(180deg, var(--sky-top), var(--sky-bottom));
+            font-family: 'Nunito', sans-serif;
+            touch-action: none;
+            overscroll-behavior: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        #game-wrap {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 520px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        /* ---------- HUD ---------- */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 14px 14px 0 14px;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .pill {
+            background: var(--panel);
+            border: 3px solid var(--ink);
+            border-radius: 20px;
+            padding: 6px 14px;
+            font-family: 'Baloo 2', sans-serif;
+            font-weight: 700;
+            font-size: 20px;
+            color: var(--ink);
+            box-shadow: 0 4px 0 rgba(43, 33, 64, 0.25);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        #lives .heart {
+            display: inline-block;
+            font-size: 18px;
+            transition: transform .15s ease;
+        }
+
+        #lives .heart.lost {
+            opacity: .2;
+            transform: scale(0.8);
+        }
+
+        #pauseBtn {
+            pointer-events: auto;
+            background: var(--pink);
+            border: 3px solid var(--ink);
+            color: white;
+            font-family: 'Baloo 2', sans-serif;
+            font-weight: 700;
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            font-size: 18px;
+            box-shadow: 0 4px 0 var(--pink-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #pauseBtn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 var(--pink-dark);
+        }
+
+        /* ---------- Overlays ---------- */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(43, 33, 64, 0.55);
+            backdrop-filter: blur(2px);
+            z-index: 20;
+            text-align: center;
+            padding: 24px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .card {
+            background: var(--panel);
+            border: 4px solid var(--ink);
+            border-radius: 28px;
+            padding: 32px 28px;
+            box-shadow: 0 10px 0 rgba(43, 33, 64, 0.35);
+            max-width: 340px;
+            width: 100%;
+        }
+
+        .title {
+            font-family: 'Baloo 2', sans-serif;
+            font-weight: 800;
+            font-size: 38px;
+            color: var(--coral-dark);
+            margin: 0 0 6px 0;
+            -webkit-text-stroke: 1.5px var(--ink);
+            letter-spacing: 0.5px;
+        }
+
+        .subtitle {
+            font-weight: 700;
+            color: var(--ink);
+            opacity: 0.75;
+            margin: 0 0 22px 0;
+            font-size: 15px;
+        }
+
+        .coin-icon {
+            font-size: 54px;
+            display: block;
+            margin-bottom: 6px;
+            animation: spin 2.4s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotateY(0)
+            }
+
+            100% {
+                transform: rotateY(360deg)
+            }
+        }
+
+        .btn {
+            font-family: 'Baloo 2', sans-serif;
+            font-weight: 700;
+            font-size: 22px;
+            color: white;
+            background: var(--green);
+            border: 3px solid var(--ink);
+            border-radius: 18px;
+            padding: 14px 30px;
+            width: 100%;
+            box-shadow: 0 5px 0 #2AAE5D;
+            cursor: pointer;
+            margin-top: 6px;
+        }
+
+        .btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #2AAE5D;
+        }
+
+        .btn.alt {
+            background: var(--coral);
+            box-shadow: 0 5px 0 var(--coral-dark);
+        }
+
+        .btn.alt:active {
+            box-shadow: 0 2px 0 var(--coral-dark);
+        }
+
+        .score-line {
+            font-family: 'Baloo 2', sans-serif;
+            font-size: 26px;
+            font-weight: 700;
+            color: var(--ink);
+            margin: 10px 0 4px 0;
+        }
+
+        .best-line {
+            font-weight: 700;
+            color: var(--gold-dark);
+            margin-bottom: 18px;
+            font-size: 15px;
+        }
+
+        #flash {
+            position: absolute;
+            inset: 0;
+            background: white;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 15;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="game-wrap">
+        <canvas id="game"></canvas>
+
+        <!-- HUD -->
+        <div id="hud">
+            <div class="pill" id="scorePill">⭐ <span id="scoreVal">0</span></div>
+            <div class="pill" id="lives">
+                <span class="heart">❤️</span><span class="heart">❤️</span><span class="heart">❤️</span>
+            </div>
+            <button id="pauseBtn">❚❚</button>
+        </div>
+
+        <!-- Screen flash for feedback -->
+        <div id="flash"></div>
+
+        <!-- Start Screen -->
+        <div class="overlay" id="startScreen">
+            <div class="card">
+                <span class="coin-icon">🪙</span>
+                <h1 class="title">Catch the<br />Coins</h1>
+                <p class="subtitle">Slide the basket to catch falling coins.<br />Don't miss too many!</p>
+                <button class="btn" id="startBtn">▶ Start Game</button>
+            </div>
+        </div>
+
+        <!-- Pause Screen -->
+        <div class="overlay hidden" id="pauseScreen">
+            <div class="card">
+                <h1 class="title" style="font-size:32px;">Paused</h1>
+                <button class="btn" id="resumeBtn">▶ Resume</button>
+                <button class="btn alt" id="restartFromPauseBtn">↺ Restart</button>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div class="overlay hidden" id="gameOverScreen">
+            <div class="card">
+                <span class="coin-icon">😵</span>
+                <h1 class="title" style="font-size:32px;">Game Over</h1>
+                <p class="score-line">Score: <span id="finalScore">0</span></p>
+                <p class="best-line">🏆 Best: <span id="bestScore">0</span></p>
+                <button class="btn" id="restartBtn">↺ Play Again</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            // ============================================================
+            // Setup: canvas + responsive sizing
+            // ============================================================
+            const canvas = document.getElementById('game');
+            const ctx = canvas.getContext('2d');
+            const wrap = document.getElementById('game-wrap');
+
+            let W = 0, H = 0, DPR = 1;
+
+            function resize() {
+                const rect = wrap.getBoundingClientRect();
+                DPR = Math.min(window.devicePixelRatio || 1, 2);
+                W = rect.width;
+                H = rect.height;
+                canvas.width = Math.round(W * DPR);
+                canvas.height = Math.round(H * DPR);
+                ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            // ============================================================
+            // Audio: tiny synthesized sound effects (no external files)
+            // ============================================================
+            let actx = null;
+            function ac() {
+                if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+                return actx;
+            }
+
+            function tone(freq, duration, type, gainStart, glideTo) {
+                const c = ac();
+                const osc = c.createOscillator();
+                const gain = c.createGain();
+                osc.type = type || 'sine';
+                osc.frequency.setValueAtTime(freq, c.currentTime);
+                if (glideTo) osc.frequency.exponentialRampToValueAtTime(glideTo, c.currentTime + duration);
+                gain.gain.setValueAtTime(gainStart || 0.2, c.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + duration);
+                osc.connect(gain).connect(c.destination);
+                osc.start();
+                osc.stop(c.currentTime + duration);
+            }
+
+            const sfx = {
+                catch() { tone(740, 0.09, 'triangle', 0.25, 1180); tone(1180, 0.12, 'sine', 0.15, 1480); },
+                miss() { tone(220, 0.18, 'sawtooth', 0.18, 110); },
+                click() { tone(500, 0.05, 'square', 0.12, 700); },
+                gameOver() { tone(440, 0.15, 'triangle', 0.2, 330); setTimeout(() => tone(220, 0.35, 'triangle', 0.2, 110), 140); },
+                levelUp() { tone(523, 0.08, 'sine', 0.2, 659); setTimeout(() => tone(659, 0.08, 'sine', 0.2, 880), 90); }
+            };
+
+            // ============================================================
+            // Game state
+            // ============================================================
+            const STATE = { START: 'start', PLAYING: 'playing', PAUSED: 'paused', OVER: 'over' };
+            let state = STATE.START;
+
+            const BEST_KEY = 'catchTheCoins_best';
+            let best = Number(localStorage.getItem(BEST_KEY) || 0);
+
+            let score = 0;
+            let lives = 3;
+            const MAX_LIVES = 3;
+
+            let elapsed = 0;          // seconds since game started (drives difficulty)
+            let spawnTimer = 0;
+            let spawnInterval = 1.1;  // seconds between coins, shrinks over time
+            let fallSpeedBase = 210;  // px/sec, grows over time
+            let lastTime = 0;
+
+            // ============================================================
+            // Basket (player)
+            // ============================================================
+            const basket = {
+                w: 92, h: 56,
+                x: 0, y: 0,
+                targetX: 0,
+                mood: 'happy',      // happy | sad
+                moodTimer: 0,
+                bounce: 0
+            };
+
+            function resetBasket() {
+                basket.w = Math.max(74, Math.min(110, W * 0.22));
+                basket.h = basket.w * 0.6;
+                basket.x = W / 2 - basket.w / 2;
+                basket.targetX = basket.x;
+                basket.y = H - basket.h - 22;
+            }
+
+            // ============================================================
+            // Coins
+            // ============================================================
+            let coins = [];
+            const COIN_R = () => Math.max(16, Math.min(24, W * 0.045));
+
+            function spawnCoin() {
+                const r = COIN_R();
+                const x = r + Math.random() * (W - r * 2);
+                const speed = fallSpeedBase + Math.random() * 60;
+                coins.push({
+                    x, y: -r * 2, r,
+                    speed,
+                    spin: Math.random() * Math.PI * 2,
+                    spinSpeed: 3 + Math.random() * 2,
+                    wobble: Math.random() * Math.PI * 2
+                });
+            }
+
+            // Small celebratory particles when a coin is caught
+            let particles = [];
+            function burst(x, y) {
+                for (let i = 0; i < 10; i++) {
+                    const ang = (Math.PI * 2 / 10) * i;
+                    particles.push({
+                        x, y,
+                        vx: Math.cos(ang) * (60 + Math.random() * 60),
+                        vy: Math.sin(ang) * (60 + Math.random() * 60) - 40,
+                        life: 0.5 + Math.random() * 0.2,
+                        t: 0,
+                        color: Math.random() > 0.5 ? '#FFD54A' : '#FF4F81'
+                    });
+                }
+            }
+
+            // ============================================================
+            // Input: drag basket left/right (touch + mouse)
+            // ============================================================
+            function pointerToLocalX(clientX) {
+                const rect = canvas.getBoundingClientRect();
+                return clientX - rect.left;
+            }
+
+            function onPointerMove(clientX) {
+                if (state !== STATE.PLAYING) return;
+                const localX = pointerToLocalX(clientX);
+                basket.targetX = localX - basket.w / 2;
+            }
+
+            canvas.addEventListener('touchstart', e => {
+                onPointerMove(e.touches[0].clientX);
+            }, { passive: true });
+            canvas.addEventListener('touchmove', e => {
+                onPointerMove(e.touches[0].clientX);
+            }, { passive: true });
+
+            let mouseDown = false;
+            canvas.addEventListener('mousedown', e => { mouseDown = true; onPointerMove(e.clientX); });
+            window.addEventListener('mousemove', e => { if (mouseDown) onPointerMove(e.clientX); });
+            window.addEventListener('mouseup', () => mouseDown = false);
+
+            // Keyboard support (desktop testing)
+            const keys = {};
+            window.addEventListener('keydown', e => keys[e.key] = true);
+            window.addEventListener('keyup', e => keys[e.key] = false);
+
+            // ============================================================
+            // Screens / UI wiring
+            // ============================================================
+            const el = {
+                start: document.getElementById('startScreen'),
+                pause: document.getElementById('pauseScreen'),
+                over: document.getElementById('gameOverScreen'),
+                scoreVal: document.getElementById('scoreVal'),
+                hearts: document.querySelectorAll('#lives .heart'),
+                finalScore: document.getElementById('finalScore'),
+                bestScore: document.getElementById('bestScore'),
+                pauseBtn: document.getElementById('pauseBtn'),
+                flash: document.getElementById('flash')
+            };
+
+            function updateHearts() {
+                el.hearts.forEach((h, i) => {
+                    h.classList.toggle('lost', i >= lives);
+                });
+            }
+
+            function updateScore() {
+                el.scoreVal.textContent = score;
+            }
+
+            function flashScreen(color) {
+                el.flash.style.background = color;
+                el.flash.style.transition = 'none';
+                el.flash.style.opacity = '0.35';
+                requestAnimationFrame(() => {
+                    el.flash.style.transition = 'opacity .3s ease';
+                    el.flash.style.opacity = '0';
+                });
+            }
+
+            function startGame() {
+                score = 0; lives = MAX_LIVES; elapsed = 0;
+                spawnTimer = 0; spawnInterval = 1.1; fallSpeedBase = 210;
+                coins = []; particles = [];
+                resetBasket();
+                updateScore(); updateHearts();
+                state = STATE.PLAYING;
+                el.start.classList.add('hidden');
+                el.pause.classList.add('hidden');
+                el.over.classList.add('hidden');
+                lastTime = performance.now();
+                sfx.click();
+            }
+
+            function pauseGame() {
+                if (state !== STATE.PLAYING) return;
+                state = STATE.PAUSED;
+                el.pause.classList.remove('hidden');
+                sfx.click();
+            }
+
+            function resumeGame() {
+                if (state !== STATE.PAUSED) return;
+                state = STATE.PLAYING;
+                el.pause.classList.add('hidden');
+                lastTime = performance.now();
+                sfx.click();
+            }
+
+            function endGame() {
+                state = STATE.OVER;
+                if (score > best) {
+                    best = score;
+                    localStorage.setItem(BEST_KEY, String(best));
+                }
+                el.finalScore.textContent = score;
+                el.bestScore.textContent = best;
+                el.over.classList.remove('hidden');
+                sfx.gameOver();
+            }
+
+            document.getElementById('startBtn').addEventListener('click', startGame);
+            document.getElementById('restartBtn').addEventListener('click', startGame);
+            document.getElementById('restartFromPauseBtn').addEventListener('click', startGame);
+            document.getElementById('resumeBtn').addEventListener('click', resumeGame);
+            el.pauseBtn.addEventListener('click', () => {
+                if (state === STATE.PLAYING) pauseGame();
+                else if (state === STATE.PAUSED) resumeGame();
+            });
+
+            // ============================================================
+            // Update loop
+            // ============================================================
+            function difficultyStep(dt) {
+                elapsed += dt;
+                // Every ~7s, ramp difficulty slightly (capped so it stays fair)
+                const level = Math.floor(elapsed / 7);
+                spawnInterval = Math.max(0.45, 1.1 - level * 0.07);
+                fallSpeedBase = Math.min(430, 210 + level * 18);
+            }
+
+            function updateBasket(dt) {
+                // Keyboard nudging
+                if (keys['ArrowLeft']) basket.targetX -= 320 * dt;
+                if (keys['ArrowRight']) basket.targetX += 320 * dt;
+
+                basket.targetX = Math.max(0, Math.min(W - basket.w, basket.targetX));
+                // Smooth follow for nice easing feel
+                basket.x += (basket.targetX - basket.x) * Math.min(1, dt * 14);
+
+                if (basket.moodTimer > 0) {
+                    basket.moodTimer -= dt;
+                    if (basket.moodTimer <= 0) basket.mood = 'happy';
+                }
+                basket.bounce = Math.max(0, basket.bounce - dt * 4);
+            }
+
+            function updateCoins(dt) {
+                for (let i = coins.length - 1; i >= 0; i--) {
+                    const c = coins[i];
+                    c.y += c.speed * dt;
+                    c.spin += c.spinSpeed * dt;
+                    c.wobble += dt * 3;
+                    c.x += Math.sin(c.wobble) * 8 * dt;
+
+                    const basketTop = basket.y + 6;
+                    const withinX = c.x > basket.x + 10 && c.x < basket.x + basket.w - 10;
+                    const withinY = c.y + c.r > basketTop && c.y - c.r < basket.y + basket.h;
+
+                    if (withinX && withinY) {
+                        // Caught!
+                        score++;
+                        updateScore();
+                        burst(c.x, basketTop);
+                        basket.mood = 'happy'; basket.moodTimer = 0.4; basket.bounce = 1;
+                        sfx.catch();
+                        coins.splice(i, 1);
+                        continue;
+                    }
+
+                    if (c.y - c.r > H) {
+                        // Missed
+                        lives--;
+                        updateHearts();
+                        basket.mood = 'sad'; basket.moodTimer = 0.6;
+                        flashScreen('#FF6F59');
+                        sfx.miss();
+                        coins.splice(i, 1);
+                        if (lives <= 0) {
+                            endGame();
+                        }
+                    }
+                }
+            }
+
+            function updateParticles(dt) {
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.t += dt;
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.vy += 260 * dt;
+                    if (p.t > p.life) particles.splice(i, 1);
+                }
+            }
+
+            function update(dt) {
+                difficultyStep(dt);
+                updateBasket(dt);
+
+                spawnTimer -= dt;
+                if (spawnTimer <= 0) {
+                    spawnCoin();
+                    spawnTimer = spawnInterval * (0.85 + Math.random() * 0.3);
+                }
+
+                updateCoins(dt);
+                updateParticles(dt);
+            }
+
+            // ============================================================
+            // Drawing (cartoon style)
+            // ============================================================
+            function drawBackground() {
+                // sky
+                const g = ctx.createLinearGradient(0, 0, 0, H);
+                g.addColorStop(0, '#7FD1FF');
+                g.addColorStop(1, '#BFEBFF');
+                ctx.fillStyle = g;
+                ctx.fillRect(0, 0, W, H);
+
+                // soft clouds (static, cheap to draw)
+                ctx.fillStyle = 'rgba(255,255,255,0.85)';
+                drawCloud(W * 0.2, H * 0.14, W * 0.16);
+                drawCloud(W * 0.72, H * 0.22, W * 0.13);
+                drawCloud(W * 0.5, H * 0.09, W * 0.11);
+
+                // ground strip
+                ctx.fillStyle = '#8CE28C';
+                ctx.fillRect(0, H - 14, W, 14);
+                ctx.fillStyle = '#6FCB6F';
+                ctx.fillRect(0, H - 14, W, 4);
+            }
+
+            function drawCloud(cx, cy, size) {
+                ctx.beginPath();
+                ctx.arc(cx, cy, size * 0.5, 0, Math.PI * 2);
+                ctx.arc(cx + size * 0.4, cy + size * 0.1, size * 0.38, 0, Math.PI * 2);
+                ctx.arc(cx - size * 0.4, cy + size * 0.12, size * 0.34, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            function drawCoin(c) {
+                const squash = Math.max(0.35, Math.abs(Math.cos(c.spin)));
+                ctx.save();
+                ctx.translate(c.x, c.y);
+                ctx.scale(squash, 1);
+
+                const grad = ctx.createRadialGradient(-c.r * 0.3, -c.r * 0.3, c.r * 0.1, 0, 0, c.r);
+                grad.addColorStop(0, '#FFF3B0');
+                grad.addColorStop(0.5, '#FFD54A');
+                grad.addColorStop(1, '#F5A300');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(0, 0, c.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = '#C97F00';
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(255,255,255,0.8)';
+                ctx.font = `bold ${c.r * 0.9}px Baloo 2, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('$', 0, 1);
+                ctx.restore();
+            }
+
+            function drawBasket() {
+                const bx = basket.x, by = basket.y - basket.bounce * 6, bw = basket.w, bh = basket.h;
+
+                // shadow
+                ctx.fillStyle = 'rgba(43,33,64,0.18)';
+                ctx.beginPath();
+                ctx.ellipse(bx + bw / 2, basket.y + bh + 6, bw * 0.42, 7, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // basket body (trapezoid, cartoon woven look)
+                ctx.save();
+                ctx.translate(bx, by);
+                const grad = ctx.createLinearGradient(0, 0, 0, bh);
+                grad.addColorStop(0, '#FF9478');
+                grad.addColorStop(1, '#E14B36');
+                ctx.fillStyle = grad;
+                ctx.strokeStyle = '#2B2140';
+                ctx.lineWidth = 3;
+
+                ctx.beginPath();
+                ctx.moveTo(bw * 0.08, bh * 0.28);
+                ctx.lineTo(bw * 0.92, bh * 0.28);
+                ctx.lineTo(bw * 0.82, bh * 0.95);
+                ctx.quadraticCurveTo(bw * 0.5, bh * 1.12, bw * 0.18, bh * 0.95);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // weave lines
+                ctx.strokeStyle = 'rgba(43,33,64,0.25)';
+                ctx.lineWidth = 1.5;
+                for (let i = 1; i < 4; i++) {
+                    const yy = bh * 0.28 + (bh * 0.62) * (i / 4);
+                    ctx.beginPath();
+                    ctx.moveTo(bw * 0.12, yy);
+                    ctx.lineTo(bw * 0.88, yy);
+                    ctx.stroke();
+                }
+
+                // rim
+                ctx.fillStyle = '#FFD54A';
+                ctx.strokeStyle = '#2B2140';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.ellipse(bw * 0.5, bh * 0.28, bw * 0.46, bh * 0.16, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // face (googly eyes + mouth) on the rim, cheerful character touch
+                const eyeY = bh * 0.24;
+                const eyeDX = bw * 0.16;
+                [-1, 1].forEach(side => {
+                    const ex = bw * 0.5 + side * eyeDX;
+                    ctx.beginPath();
+                    ctx.fillStyle = '#2B2140';
+                    ctx.ellipse(ex, eyeY, bw * 0.045, bw * 0.055, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.fillStyle = '#fff';
+                    ctx.arc(ex - side * 1.2, eyeY - 1.2, bw * 0.016, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                ctx.strokeStyle = '#2B2140';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                if (basket.mood === 'happy') {
+                    ctx.arc(bw * 0.5, eyeY + bw * 0.05, bw * 0.07, 0.15 * Math.PI, 0.85 * Math.PI);
+                } else {
+                    ctx.arc(bw * 0.5, eyeY + bw * 0.14, bw * 0.07, 1.15 * Math.PI, 1.85 * Math.PI);
+                }
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            function drawParticles() {
+                particles.forEach(p => {
+                    const a = 1 - p.t / p.life;
+                    ctx.globalAlpha = Math.max(0, a);
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+                });
+            }
+
+            function draw() {
+                drawBackground();
+                coins.forEach(drawCoin);
+                drawBasket();
+                drawParticles();
+            }
+
+            // ============================================================
+            // Main loop
+            // ============================================================
+            function loop(now) {
+                requestAnimationFrame(loop);
+                if (state !== STATE.PLAYING) {
+                    // Still draw current frame so paused screen shows the scene behind it
+                    draw();
+                    lastTime = now;
+                    return;
+                }
+                let dt = (now - lastTime) / 1000;
+                dt = Math.min(dt, 0.033); // clamp to avoid big jumps (tab switch etc.)
+                lastTime = now;
+
+                update(dt);
+                draw();
+            }
+
+            resetBasket();
+            requestAnimationFrame(loop);
+
+            // Handle visibility change -> auto pause (saves battery, avoids cheap deaths)
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden && state === STATE.PLAYING) pauseGame();
+            });
+
+        })();
+    </script>
+</body>
+
+</html>
